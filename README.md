@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Without a key, the app uses a sample arrangement and synthesizes a local WAV that follows the section durations. To use live music generation, copy `.env.example` to `.env.local`, set `ELEVENLABS_API_KEY` to a key with Music access, and restart. The key is server-side. Run the keyed app locally for the recording.
+Open http://localhost:3000. Without a key, the app uses a sample arrangement and synthesizes a local WAV that follows the section durations. To use live music generation, copy `.env.example` to `.env.local`, set `ELEVENLABS_API_KEY` to a key with Music access, and restart. The key is server-side. For a protected deployment, set the same variable in the hosting dashboard and redeploy. Keep the key out of Git and public preview deployments.
 
 ## Record the demo
 
@@ -22,6 +22,6 @@ Open http://localhost:3000. Without a key, the app uses a sample arrangement and
 
 ## How it works
 
-The Chat SDK adapter calls ElevenLabs Music for the structured arrangement and audio. The app builds a json-render spec from the returned section list and renders it as a Chat SDK widget. The Vercel UI SDK bridge discovers the mounted controls, and the adapter dispatches duration and playback actions through it. The demo recognizes a small vocabulary of chat commands and needs no second model provider or Symphony runtime.
+The Chat SDK adapter calls ElevenLabs Music for the structured arrangement and audio. The app builds a json-render spec from the returned section list and renders it as a Chat SDK widget. The Vercel UI SDK bridge discovers the mounted controls, and the adapter dispatches duration and playback actions through it. The inline player uses the [ElevenLabs UI Audio Player](https://github.com/elevenlabs/ui/blob/1909af6b522dc97f2ec8f49230be2e9a1a7f6e7e/apps/www/registry/elevenlabs-ui/ui/audio-player.tsx), adapted to Dropmark’s stylesheet. The demo recognizes a small vocabulary of chat commands and needs no second model provider or Symphony runtime.
 
 The packed Chat SDK preview in `vendor/` comes from [Chat SDK PR #48](https://github.com/Sarthakischauhan/chat-sdk/pull/48). It lets the app install before the new SDK exports are published to npm.

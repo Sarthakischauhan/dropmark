@@ -12,6 +12,10 @@ import { createBrowserUiTools, createGeneratedView } from "@sarchauhan/chat/gene
 import { createParts } from "@ui-sdk/react/primitive";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import {
+  AudioPlayerButton, AudioPlayerDuration, AudioPlayerProgress, AudioPlayerProvider,
+  AudioPlayerTime, useAudioPlayer,
+} from "./elevenlabs-ui/audio-player";
 import { planSchema, sectionName, type Plan } from "../lib/music";
 
 const durationControl = definePrimitive({
@@ -169,7 +173,6 @@ export function Studio() {
   const [track, setTrack] = useState<Track | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  const audio = useRef<HTMLAudioElement>(null);
   const draftRef = useRef<Draft | null>(null);
   const trackRef = useRef<Track | null>(null);
   const generating = useRef(false);
@@ -302,20 +305,12 @@ export function Studio() {
     }
   }
 
-  async function playFrom(seconds: number) {
-    const player = audio.current;
-    if (!player || !Number.isFinite(seconds) || seconds < 0) throw new Error("Invalid playback position.");
-    if (Number.isFinite(player.duration) && seconds >= player.duration) throw new Error("That position is past the track.");
-    player.currentTime = seconds;
-    await player.play();
-  }
-
   const player = (
     <>
       {track && (
-        <PlaybackTarget className="inline-player" aria-label="Track playback" onPlayFrom={playFrom} onPause={() => audio.current?.pause()}>
-          <audio key={track.url} ref={audio} controls src={track.url} preload="auto" />
-        </PlaybackTarget>
+        <AudioPlayerProvider key={track.url}>
+          <TrackPlayer url={track.url} />
+        </AudioPlayerProvider>
       )}
       {status && <p className="studio-status" role="status">{status}</p>}
     </>
@@ -325,11 +320,38 @@ export function Studio() {
     <StudioContext.Provider value={{ draft, busy, setDuration, generate, player }}>
       <main className="studio">
         <header className="topbar"><strong>Dropmark</strong></header>
-        <div className="studio-intro"><h1>What should we make?</h1></div>
+        <div className="studio-intro"><h1>What do you want to hear?</h1></div>
         <Chat adapter={adapter} generatedView={generatedView} uiTools={uiTools} className="studio-chat"
-          theme="light" showThemeToggle={false} showModelSelector={false}
+          theme="dark" showThemeToggle={false} showModelSelector={false}
           showAttachments={false} defaultExpanded placeholder={example} />
       </main>
     </StudioContext.Provider>
+  );
+}
+
+
+function TrackPlayer({ url }: { url: string }) {
+  const player = useAudioPlayer();
+  const { setActiveItem } = player;
+
+  useEffect(() => {
+    void setActiveItem({ id: url, src: url });
+  }, [setActiveItem, url]);
+
+  async function playFrom(seconds: number) {
+    const audio = player.ref.current;
+    if (!audio || !Number.isFinite(seconds) || seconds < 0) throw new Error("Invalid playback position.");
+    if (Number.isFinite(audio.duration) && seconds >= audio.duration) throw new Error("That position is past the track.");
+    player.seek(seconds);
+    await player.play();
+  }
+
+  return (
+    <PlaybackTarget className="inline-player" aria-label="Track playback" onPlayFrom={playFrom} onPause={player.pause}>
+      <AudioPlayerButton />
+      <AudioPlayerTime />
+      <AudioPlayerProgress />
+      <AudioPlayerDuration />
+    </PlaybackTarget>
   );
 }
