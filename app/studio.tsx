@@ -113,7 +113,7 @@ function Arrangement({ id, children }: { id: string; children: React.ReactNode }
   const total = state.draft.plan.chunks.reduce((sum, part) => sum + part.duration_ms, 0) / 1000;
   return (
     <section className="arrangement">
-      <header><div><h3>Arrangement</h3></div><span>{total}s</span></header>
+      <header><h3>Arrangement</h3><span>{total}s</span></header>
       <div className="sections">{children}</div>
       <button className="primary" disabled={state.busy} onClick={() => void state.generate()}>
         {state.busy ? "Generating audio…" : state.draft.preview ? "Generate preview" : "Generate audio"}
@@ -324,9 +324,10 @@ export function Studio() {
   return (
     <StudioContext.Provider value={{ draft, busy, setDuration, generate, player }}>
       <main className="studio">
-        <header className="topbar"><span className="studio-mark" aria-hidden="true" /><strong>Dropmark</strong></header>
+        <header className="topbar"><strong>Dropmark</strong></header>
+        <div className="studio-intro"><h1>What should we make?</h1></div>
         <Chat adapter={adapter} generatedView={generatedView} uiTools={uiTools} className="studio-chat"
-          theme="dark" showThemeToggle={false} showModelSelector={false}
+          theme="light" showThemeToggle={false} showModelSelector={false}
           showAttachments={false} defaultExpanded placeholder={example} />
       </main>
     </StudioContext.Provider>
