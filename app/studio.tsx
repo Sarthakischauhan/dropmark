@@ -320,10 +320,9 @@ export function Studio() {
     <StudioContext.Provider value={{ draft, busy, setDuration, generate, player }}>
       <main className="studio">
         <header className="topbar"><strong>Dropmark</strong></header>
-        <div className="studio-intro"><h1>What do you want to hear?</h1></div>
         <Chat adapter={adapter} generatedView={generatedView} uiTools={uiTools} className="studio-chat"
           theme="dark" showThemeToggle={false} showModelSelector={false}
-          showAttachments={false} defaultExpanded placeholder={example} />
+          showAttachments={false} placeholder={example} />
       </main>
     </StudioContext.Provider>
   );
