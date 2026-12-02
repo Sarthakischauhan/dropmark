@@ -1,0 +1,51 @@
+# Dropmark design
+
+Dropmark is a demo of three pieces working together inside one chat:
+
+- **Chat SDK** (`@sarchauhan/chat`) owns the conversation, the feed and the composer.
+- **json-render** turns the adapter's spec into the arrangement view inside an assistant turn.
+- **UI SDK** primitives (`section-duration`, `track-player`) make those controls addressable, so a typed
+  command and a mouse drag move the same control.
+
+The interface follows [vercel.com/design.md](https://vercel.com/design.md) for tokens and rules, and Osmo for layout.
+
+## Layout (Osmo)
+
+- 60px topbar: the orb mark and name on the left. On the right, the mode (ElevenLabs Music or Sample mode) and **New track**.
+- One centred feed, 608px. User turns are pill bubbles on the right. Assistant turns carry a solid orb avatar.
+- The composer is the chat SDK's `ChatComposer`, always open and docked under the feed at the feed's width: a 12px-radius field on a hairline border that brightens on focus. `/` focuses it from anywhere. A caption under it says what Dropmark is doing.
+- Home: the dock holds the middle of the screen with a heading, the composer and three example prompts. The first
+  turn collapses the spacer row and the dock glides to the bottom.
+
+## Tokens (Vercel)
+
+| | Dark | Light |
+|---|---|---|
+| Background | `#000000` | `#ffffff` |
+| Text | `#ededed` | `#171717` |
+| Secondary text | `#a1a1a1` | `#4d4d4d` |
+| Hairline | `#2e2e2e` | `#eaeaea` |
+
+Surfaces are the foreground mixed into the background at 5, 9 and 14 percent. The theme follows the system
+setting and has no switcher.
+
+- **Type**: Geist Sans throughout, Geist Mono only for command text. 400 body, 500 labels. 14/20 compact,
+  13/18 metadata, 32/40 at -0.04em for the home heading.
+- **Radii**: 6px controls, 8px surfaces. 12px for the composer. Round only for avatars and user bubbles.
+- **Colour**: monochrome. The only colours are the mode dot (always next to its label) and error text.
+
+## The generated view
+
+- One surface per arrangement, with no nested cards.
+- Timeline: square chart marks with direct labels, proportional to duration. The playing section is
+  highlighted, and once a take exists its decoded waveform and playhead overlay the timeline and can be scrubbed.
+- Sections: native range inputs with visible labels and units.
+- Footer: player on the left. Actions on the right, with at most one primary.
+- A note explains a stale take (the arrangement changed after rendering) or an error in plain words.
+- "Try" lists two commands that fit the current state, as text links that send through chat.
+- Older arrangements in the feed collapse to one line.
+
+## Avoided on purpose
+
+Gradients, glows, purple, uppercase eyebrows, pills for metadata, nested cards, decorative motion, and the
+chat SDK's feedback buttons (they do nothing here).

@@ -7,6 +7,10 @@ const requestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("compose"), plan: planSchema }),
 ]);
 
+export function GET() {
+  return Response.json({ live: Boolean(process.env.ELEVENLABS_API_KEY) });
+}
+
 export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid music request." }, { status: 400 });

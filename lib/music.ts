@@ -24,3 +24,23 @@ export const samplePlan: Plan = {
     { text: "[Drop]", duration_ms: 8000, positive_styles: ["punchy drums", "synth bass"], negative_styles: [] },
   ],
 };
+
+export function totalSeconds(plan: Plan) {
+  return plan.chunks.reduce((sum, chunk) => sum + chunk.duration_ms, 0) / 1000;
+}
+
+export function sectionStart(plan: Plan, index: number) {
+  return plan.chunks.slice(0, index).reduce((sum, chunk) => sum + chunk.duration_ms, 0) / 1000;
+}
+
+export function clock(seconds: number) {
+  const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+  const mins = Math.floor(safe / 60);
+  const secs = Math.floor(safe % 60);
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+export function samePlan(a: Plan, b: Plan) {
+  return a.chunks.length === b.chunks.length
+    && a.chunks.every((chunk, i) => chunk.text === b.chunks[i].text && chunk.duration_ms === b.chunks[i].duration_ms);
+}

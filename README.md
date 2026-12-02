@@ -1,6 +1,6 @@
 # Dropmark
 
-Dropmark is a music sketchpad built for a short screen recording. Describe a track, edit the arrangement in chat, generate audio, and jump to the drop. The arrangement and audio player appear inline below the prompt that created them.
+Dropmark is a music sketchpad and a demo of UI SDK primitives plus json-render running inside the Chat SDK. Describe a track, and the arrangement appears inline in the chat as generated UI. Shape it by dragging or by typing commands, which move the same controls. Then render a take and jump to the drop. See [DESIGN.md](DESIGN.md).
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Open http://localhost:3000. Without a key, the app uses a sample arrangement and
 
 1. Send **Make a 20-second synthwave track with a slow intro and a punchy drop.**
 2. Send **Set the intro to 4 seconds.** The duration control changes on screen.
-3. Click **Generate audio** (or **Generate preview** in sample mode).
+3. Click **Render take** (or send **Generate the audio**).
 4. Send **Play from the drop.** If a live composition uses a different name for the drop, use the visible section name or a timestamp.
 
 ## How it works
