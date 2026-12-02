@@ -1,14 +1,14 @@
 "use client";
 
 import { defineCatalog } from "@json-render/core";
-import { defineRegistry, JSONUIProvider, Renderer } from "@json-render/react";
+import { defineRegistry } from "@json-render/react";
 import { schema } from "@json-render/react/schema";
 import {
-  Chat, createJsonRenderPart, createJsonRenderWidget, createUiSdkTools, JSON_RENDER_WIDGET,
+  Chat, createJsonRenderPart,
   type ChatAdapter, type ChatMessage,
 } from "@sarchauhan/chat";
 import { definePrimitive } from "@ui-sdk/core";
-import { createAgent } from "@ui-sdk/react/agent";
+import { createBrowserUiTools, createGeneratedView } from "@sarchauhan/chat/generative-ui";
 import { createParts } from "@ui-sdk/react/primitive";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
@@ -61,6 +61,7 @@ type StudioState = {
   busy: boolean;
   setDuration: (index: number, seconds: number) => void;
   generate: () => Promise<void>;
+  player: React.ReactNode;
 };
 const StudioContext = createContext<StudioState | null>(null);
 
@@ -95,14 +96,14 @@ function arrangementSpec(draft: Draft): z.infer<typeof specSchema> {
   };
 }
 
-const GeneratedView = createJsonRenderWidget({
+const generatedView = createGeneratedView({
+  registry,
   parseSpec(input) {
     const result = specSchema.safeParse(input);
     return result.success ? result.data : undefined;
   },
-  render: (spec) => <JSONUIProvider registry={registry}><Renderer spec={spec} registry={registry} /></JSONUIProvider>,
 });
-const widgets = { [JSON_RENDER_WIDGET]: GeneratedView };
+
 
 function Arrangement({ id, children }: { id: string; children: React.ReactNode }) {
   const state = useContext(StudioContext);
@@ -112,12 +113,12 @@ function Arrangement({ id, children }: { id: string; children: React.ReactNode }
   const total = state.draft.plan.chunks.reduce((sum, part) => sum + part.duration_ms, 0) / 1000;
   return (
     <section className="arrangement">
-      <header><div><span className="eyebrow">TRACK DRAFT</span><h3>Arrangement</h3></div><span>{total}s</span></header>
+      <header><div><h3>Arrangement</h3></div><span>{total}s</span></header>
       <div className="sections">{children}</div>
       <button className="primary" disabled={state.busy} onClick={() => void state.generate()}>
         {state.busy ? "Generating audio…" : state.draft.preview ? "Generate preview" : "Generate audio"}
       </button>
-      {state.draft.preview && <small>Sample arrangement · local synthesized audio</small>}
+      {state.player}
     </section>
   );
 }
@@ -156,7 +157,12 @@ function matchesSection(name: string, query: string) {
   return name.toLowerCase() === query || name.toLowerCase().split(/\W+/).includes(query);
 }
 
-const example = "Make a 20-second synthwave track with a slow intro and a punchy drop.";
+const example = "Describe a track…";
+const controlSnapshot = z.array(z.object({
+  ref: z.string(), label: z.string().optional(), component: z.string(),
+  actions: z.array(z.string()), offPage: z.boolean().optional(),
+}));
+const actionResult = z.object({ ok: z.boolean(), error: z.object({ message: z.string() }).optional() });
 
 export function Studio() {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -167,19 +173,15 @@ export function Studio() {
   const draftRef = useRef<Draft | null>(null);
   const trackRef = useRef<Track | null>(null);
   const generating = useRef(false);
-  const toolsRef = useRef<ReturnType<typeof makeTools> | null>(null);
+  const [uiTools, setUiTools] = useState<ReturnType<typeof createBrowserUiTools>>();
   const requestRef = useRef<AbortController | null>(null);
   const generateRef = useRef<() => Promise<void>>(async () => undefined);
-  function makeTools() {
-    return createUiSdkTools(createAgent({
+  useEffect(() => {
+    setUiTools(createBrowserUiTools({
       allow: ({ component, action }) =>
         (component === "section-duration" && action === "setValue") ||
         (component === "track-player" && ["playFrom", "pause"].includes(action)),
     }));
-  }
-
-  useEffect(() => {
-    toolsRef.current ??= makeTools();
     return () => requestRef.current?.abort();
   }, []);
 
@@ -188,23 +190,22 @@ export function Studio() {
   useEffect(() => { generateRef.current = generate; });
 
   const adapter = useMemo<ChatAdapter>(() => ({
-    async *sendMessage({ message, signal }) {
+    async *sendMessage({ message, signal, uiTools: tools }) {
       const text = message.parts.map((part) => part.type === "text" && typeof part.text === "string" ? part.text : "").join(" ").trim();
       const command = text.toLowerCase().replace(/[.!?]+$/, "");
       try {
         const duration = /^(?:set|make|change) (?:the )?(.+?)(?: duration)?(?: to)? (\d+)\s*(?:s|seconds?)$/.exec(command);
         const playback = /^play(?: (?:it|the track))?(?: from (?:the )?(.+))?$/.exec(command);
         if (duration || playback || command === "pause") {
-          const tools = toolsRef.current;
           if (!tools) throw new Error("The studio controls are still loading.");
-          const controls = tools.ui_snapshot().filter((control) => !control.offPage);
+          const controls = controlSnapshot.parse(tools.ui_snapshot()).filter((control) => !control.offPage);
           if (duration) {
             const draft = draftRef.current;
             if (!draft) throw new Error("Create an arrangement first.");
             const name = draft.plan.chunks.map(({ text }) => sectionName(text)).find((name) => matchesSection(name, duration[1]));
             const target = controls.find(({ label, actions }) => label === `${name} duration` && actions.includes("setValue"));
             if (!target) throw new Error("That section is not available in the current arrangement.");
-            const result = await tools.ui_act({ steps: [{ ref: target.ref, action: "setValue", args: [Number(duration[2])] }] });
+            const result = actionResult.parse(await tools.ui_act({ steps: [{ ref: target.ref, action: "setValue", args: [Number(duration[2])] }] }));
             if (!result.ok) throw new Error(result.error?.message ?? "Could not edit the section.");
             yield assistant(`Set ${name?.toLowerCase()} to ${duration[2]} seconds.`);
             return;
@@ -224,9 +225,9 @@ export function Studio() {
               seconds = track.plan.chunks.slice(0, index).reduce((sum, part) => sum + part.duration_ms, 0) / 1000;
             }
           }
-          const result = await tools.ui_act({ steps: [
+          const result = actionResult.parse(await tools.ui_act({ steps: [
             command === "pause" ? { ref: target.ref, action: "pause" } : { ref: target.ref, action: "playFrom", args: [seconds] },
-          ] });
+          ] }));
           if (!result.ok) throw new Error(result.error?.message ?? "Could not control playback.");
           yield assistant(command === "pause" ? "Paused the track." : `Playing from ${seconds}s.`);
           return;
@@ -248,9 +249,12 @@ export function Studio() {
         const next = { id: crypto.randomUUID(), plan: planSchema.parse(result.plan), preview: result.preview === true };
         draftRef.current = next;
         setDraft(next);
-        yield assistant(next.preview ? "Here’s the sample arrangement. Try changing the intro duration." : "Here’s your arrangement. Edit the sections before generating.", [
-          createJsonRenderPart(next.id, arrangementSpec(next)),
-        ]);
+        trackRef.current = null;
+        setTrack(null);
+        setStatus("");
+        yield {
+          id: crypto.randomUUID(), role: "assistant", parts: [createJsonRenderPart(next.id, arrangementSpec(next))],
+        };
       } catch (error) {
         if (!signal?.aborted) yield assistant(error instanceof Error ? error.message : "Something went wrong.");
       }
@@ -306,31 +310,24 @@ export function Studio() {
     await player.play();
   }
 
+  const player = (
+    <>
+      {track && (
+        <PlaybackTarget className="inline-player" aria-label="Track playback" onPlayFrom={playFrom} onPause={() => audio.current?.pause()}>
+          <audio key={track.url} ref={audio} controls src={track.url} preload="auto" />
+        </PlaybackTarget>
+      )}
+      {status && <p className="studio-status" role="status">{status}</p>}
+    </>
+  );
+
   return (
-    <StudioContext.Provider value={{ draft, busy, setDuration, generate }}>
+    <StudioContext.Provider value={{ draft, busy, setDuration, generate, player }}>
       <main className="studio">
-        <header className="masthead"><div className="brand"><span className="logo" aria-hidden="true"><i /><i /><i /><i /></span>Dropmark</div><span className="eyebrow">MUSIC SKETCHPAD</span></header>
-        <div className="workspace">
-          <section className="workbench" aria-label="Music chat">
-            <div className="intro"><span className="eyebrow">ARRANGEMENT STUDIO</span><h1>From idea<br />to audio.</h1><p>Describe a track, shape the arrangement, and listen.</p></div>
-            <Chat adapter={adapter} widgets={widgets} theme="dark" showThemeToggle={false} showModelSelector={false}
-              showAttachments={false} defaultExpanded placeholder={example} />
-          </section>
-          <aside className="monitor" aria-label="Playback">
-            <div className="monitor-head"><span className="eyebrow">PLAYBACK</span><span className={track ? "indicator active" : "indicator"} /></div>
-            <div className="signal" aria-hidden="true">
-              {Array.from({ length: 48 }, (_, index) => <span key={index} style={{ height: `${8 + ((index * 37) % 57) * Math.sin(index * Math.PI / 48)}%` }} />)}
-            </div>
-            {track ? (
-              <PlaybackTarget aria-label="Track playback" onPlayFrom={playFrom} onPause={() => audio.current?.pause()}>
-                <h2>{track.preview ? "Synthwave preview" : "Rendered track"}</h2>
-                <audio key={track.url} ref={audio} controls src={track.url} preload="auto" />
-                <p>Try “Play from the drop” in chat.</p>
-              </PlaybackTarget>
-            ) : <><h2>No audio yet</h2><p>Generate your arrangement to listen here.</p></>}
-            <p className="status" role="status">{status}</p>
-          </aside>
-        </div>
+        <header className="topbar"><span className="studio-mark" aria-hidden="true" /><strong>Dropmark</strong></header>
+        <Chat adapter={adapter} generatedView={generatedView} uiTools={uiTools} className="studio-chat"
+          theme="dark" showThemeToggle={false} showModelSelector={false}
+          showAttachments={false} defaultExpanded placeholder={example} />
       </main>
     </StudioContext.Provider>
   );

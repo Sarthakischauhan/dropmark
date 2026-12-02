@@ -1,6 +1,6 @@
 # Dropmark
 
-Dropmark is a music sketchpad built for a short screen recording. Describe a track, edit the arrangement in chat, generate audio, and jump to the drop.
+Dropmark is a music sketchpad built for a short screen recording. Describe a track, edit the arrangement in chat, generate audio, and jump to the drop. The arrangement and audio player appear inline below the prompt that created them.
 
 ## Run locally
 
