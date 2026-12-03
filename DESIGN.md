@@ -14,7 +14,7 @@ The interface follows [vercel.com/design.md](https://vercel.com/design.md) for t
 - 60px topbar: a round mark and the name on the left. On the right, the mode (ElevenLabs Music or Sample mode) and **New track**.
 - One centred feed, 608px. User turns are pill bubbles on the right. Assistant turns carry a [vercel/avatar](https://github.com/vercel/avatar) gradient, computed locally and seeded by the timestamp the conversation started, so each conversation keeps its own (`lib/avatar.ts`).
 - The composer is the chat SDK's `ChatComposer`, always open and docked under the feed at the feed's width: a round pill at rest that opens to a 3px-radius field once focused or holding text, with an arrow-up send icon, on a hairline border that brightens on focus. `/` focuses it from anywhere. While Dropmark works, a caption under it says what it is doing.
-- Home: the dock holds the middle of the screen with one line ("What should we make?"), the composer and three short example chips. The first
+- Home: the dock holds the middle of the screen with one line ("What should we make?") and the composer. No suggestion chips: every action starts as a typed message. The first
   turn collapses the spacer row and the dock glides to the bottom.
 
 ## Tokens (Vercel)
@@ -42,7 +42,6 @@ setting and has no switcher.
 - Sections: native range inputs with visible labels and units.
 - Footer: player on the left. Actions on the right, with at most one primary.
 - A note explains a stale take (the arrangement changed after rendering) or an error in plain words.
-- "Try" lists two commands that fit the current state, as text links that send through chat.
 - Each command's reply renders a fresh view of the live arrangement at the bottom of the feed; earlier views fold away, so the widget being edited is always in view.
 - Older arrangements fold down to their shape (a thin strip of sections) plus one line saying which arrangement replaced them. They keep no live controls.
 

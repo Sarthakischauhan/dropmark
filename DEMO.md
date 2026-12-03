@@ -24,7 +24,7 @@ follows it), and zoom to 110–125% so text reads on video.
 
 ## Scene 1: generate a widget (20s)
 
-1. Click **Pop song** on the home screen.
+1. Type `Make a 40-second pop song with two verses and two choruses`. There are no buttons to click: every step in this video is a typed message.
 2. Point at: the timeline (lanes sized by duration), the section rows with style tags and sliders.
 3. Say: "That whole widget is a json-render spec. The adapter never sent JSX."
 
@@ -58,9 +58,9 @@ click goes through. The widget follows the conversation down, so the live one is
 
 ## Scene 5: show it's one mechanism (optional, 20s)
 
-Drag a slider or click a tag's × by hand: same controls, same state. Then type
-`Set the intro to 110 seconds` to show the shared validation (tracks cap at 2:00), and `help` for the
-whole vocabulary.
+Type
+`Set the intro to 110 seconds` to show the validation (tracks cap at 2:00), and `help` for the whole
+vocabulary.
 
 ## Closing line
 
@@ -71,4 +71,4 @@ whole vocabulary.
 
 - A command answers with a question: it found two sections with that name. Add the number.
 - "Render a take first": playback commands need a take.
-- Click **New track** to reset everything, including the agent avatar.
+- **New track** in the top bar resets everything, including the agent avatar.

@@ -463,10 +463,10 @@ function Shell({ onReset, sendRef }: { onReset: () => void; sendRef: React.Mutab
         <ChatComposer
           showModelSelector={false}
           showAttachments={false}
-          placeholder={home ? "Describe a track" : "Describe a track, or say what to change"}
+          placeholder={home ? "Describe a track, like a 30-second lo-fi loop" : "Say what to change"}
           inputLabel="Message Dropmark"
         />
-        {home ? <Starters /> : <p className="caption" role="status" aria-live="polite">{caption}</p>}
+        <p className="caption" role="status" aria-live="polite">{caption}</p>
       </div>
     </div>
   );
@@ -486,25 +486,6 @@ function useConversationAvatar(conversationId: string | null | undefined) {
 
 function Home() {
   return <div className="home"><h1>What should we make?</h1></div>;
-}
-
-const starters = [
-  { label: "Synthwave drop", prompt: "Make a 20-second synthwave track with a slow intro and a punchy drop" },
-  { label: "Lo-fi loop", prompt: "Make a 30-second lo-fi loop with dusty drums and mellow keys" },
-  { label: "Pop song", prompt: "Make a 40-second pop song with two verses and two choruses" },
-  { label: "Cinematic rise", prompt: "Compose a 25-second cinematic rise from soft strings to a brass hit" },
-];
-
-function Starters() {
-  const { send } = useSession();
-  const { isSending } = useMessages();
-  return (
-    <ul className="starters" aria-label="Example prompts">
-      {starters.map(({ label, prompt }) => (
-        <li key={label}><button type="button" title={prompt} disabled={isSending} onClick={() => send(prompt)}>{label}</button></li>
-      ))}
-    </ul>
-  );
 }
 
 function TakeLoader() {

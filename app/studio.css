@@ -198,19 +198,6 @@ button { font: inherit; color: inherit; }
 .dock .chat-composer-shell { margin: 0 auto; }
 .caption { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--fg-2); }
 
-.starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.starters button {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  background: none;
-  color: var(--fg-2);
-  font-size: 13px;
-  cursor: pointer;
-}
-.starters button:hover:not(:disabled) { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 30%, var(--hairline)); }
-.starters button:disabled { opacity: 0.5; cursor: default; }
 
 /* Generated view: one surface, no nested cards */
 
@@ -452,21 +439,6 @@ button { font: inherit; color: inherit; }
 .note { margin: 0; font-size: 13px; line-height: 18px; color: var(--fg-2); }
 .note[data-error] { color: var(--danger); }
 
-.hints { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: 13px; line-height: 18px; }
-.hint {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  text-decoration: underline;
-  text-decoration-color: var(--hairline);
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-.hint:hover:not(:disabled) { text-decoration-color: var(--fg); }
-.hint:disabled { opacity: 0.5; cursor: default; }
 
 /* A replaced arrangement: its shape, one line of context, no live controls. */
 .retired { display: grid; gap: 6px; margin-top: 12px; animation: fade 320ms var(--ease) both; }
@@ -559,17 +531,15 @@ button { font: inherit; color: inherit; }
 .arrangement[data-continued] .timeline,
 .arrangement[data-continued] .section,
 .arrangement[data-continued] .transport,
-.arrangement[data-continued] .hints,
 .arrangement[data-continued] .takes,
 .arrangement[data-continued] .tag,
 .arrangement[data-continued] .take { animation: none; }
 /* A section added after the widget appeared slides in right away instead of waiting its stagger turn. */
 .arrangement .section[data-fresh] { animation: rise 360ms var(--ease) both; animation-delay: 0ms; }
-.transport, .hints { animation: fade 360ms var(--ease) 380ms both; }
+.transport { animation: fade 360ms var(--ease) 380ms both; }
 .takes { animation: fade 320ms var(--ease) both; }
 .player, .note { animation: fade 260ms var(--ease) both; }
-.home h1, .starters { animation: rise 480ms var(--ease) both; }
-.starters { animation-delay: 80ms; }
+.home h1 { animation: rise 480ms var(--ease) both; }
 
 /* An agent edit pulses the row it changed, so a command visibly lands on the right control. */
 .flash {

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { clock, totalSeconds, type Plan } from "../../lib/music";
-import { displayNames, lowerNames, region, theName } from "./names";
+import { displayNames, region } from "./names";
 import { ArrangementId, useSession, type Retired, type Session } from "./session";
 
 /**
@@ -11,7 +11,7 @@ import { ArrangementId, useSession, type Retired, type Session } from "./session
  */
 export function Arrangement({ id, view, children }: { id: string; view: string; children: ReactNode }) {
   const session = useSession();
-  const { draft, take, error, task, send, retired } = session;
+  const { draft, take, error, retired } = session;
   if (!draft || draft.id !== id) {
     const old = retired[id];
     return old && old.view === view ? <RetiredView retired={old} current={draft?.number} /> : null;
@@ -38,12 +38,6 @@ export function Arrangement({ id, view, children }: { id: string; view: string; 
           </p>
         )}
 
-        <p className="hints">
-          <span className="muted">Try</span>
-          {hints(session).map((hint) => (
-            <button key={hint} type="button" className="hint" disabled={task !== null} onClick={() => send(hint)}>{hint}</button>
-          ))}
-        </p>
       </section>
     </ArrangementId.Provider>
   );
@@ -54,26 +48,6 @@ function staleNote({ draft, take, takes }: Session) {
   return current
     ? `Take ${take?.number} is from an earlier edit. Take ${current.number} matches the arrangement.`
     : `You changed the arrangement after take ${take?.number}. Render a new take to hear it.`;
-}
-
-/** Two or three commands that make sense right now, so the demo always has a next step on screen. */
-function hints({ draft, take, takes, loop }: Session) {
-  if (!draft) return [];
-  const names = lowerNames(draft.plan);
-  const peak = theName(names.find((n) => /drop|chorus|hook|climax/.test(n)) ?? names.at(-1)!);
-  const stale = take ? JSON.stringify(take.plan) !== JSON.stringify(draft.plan) : false;
-  if (loop && take && loop.takeId === take.id) return ["Stop looping", "Pause"];
-  if (take && !stale) {
-    return takes.length > 1
-      ? [`Loop ${peak}`, `Switch to take ${takes.find((t) => t.id !== take.id)!.number}`]
-      : [`Play from ${peak}`, `Loop ${peak}`, `Add tape saturation to ${theName(names[0])}`];
-  }
-  if (take && stale) {
-    const current = takes.find((t) => JSON.stringify(t.plan) === JSON.stringify(draft.plan));
-    return current ? [`Switch to take ${current.number}`, `Play from ${peak}`] : ["Render the take", `Play from ${peak}`];
-  }
-  const middle = theName(names[Math.min(1, names.length - 1)]);
-  return [`Set ${theName(names[0])} to ${draft.plan.chunks[0].duration_ms / 1000 > 4 ? 4 : 6} seconds`, `Add a 6-second bridge after ${middle}`, "Render the take"];
 }
 
 /** A replaced arrangement folds down to its shape, so the history stays readable without live controls. */
