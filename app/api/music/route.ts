@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { planSchema, samplePlan } from "../../../lib/music";
+import { planSchema, requestedSeconds, samplePlanFor } from "../../../lib/music";
 import { previewAudio } from "../../../lib/preview-audio";
 
 const requestSchema = z.discriminatedUnion("action", [
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   const isPlan = input.action === "plan";
   if (!apiKey) {
-    if (input.action === "plan") return Response.json({ plan: samplePlan, preview: true });
+    if (input.action === "plan") return Response.json({ plan: samplePlanFor(input.prompt), preview: true });
     return new Response(previewAudio(input.plan), { headers: { "Content-Type": "audio/wav" } });
   }
 
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(input.action === "plan"
-        ? { model_id, prompt: input.prompt, music_length_ms: 20000 }
+        ? { model_id, prompt: input.prompt, music_length_ms: requestedSeconds(input.prompt) * 1000 }
         : { model_id, composition_plan: input.plan }),
       signal: AbortSignal.timeout(120000),
     });

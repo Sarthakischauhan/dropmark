@@ -11,17 +11,16 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Without a key, the app uses a sample arrangement and synthesizes a local WAV that follows the section durations. To use live music generation, copy `.env.example` to `.env.local`, set `ELEVENLABS_API_KEY` to a key with Music access, and restart. The key is server-side. For a protected deployment, set the same variable in the hosting dashboard and redeploy. Keep the key out of Git and public preview deployments.
+Open http://localhost:3000. Without a key, the app runs in sample mode: it picks an arrangement from the genre words in your prompt (synthwave, lo-fi, pop, cinematic), scales it to the length you ask for, and synthesizes a local WAV that follows the section durations. To use live music generation, copy `.env.example` to `.env.local`, set `ELEVENLABS_API_KEY` to a key with Music access, and restart. The key is server-side. For a protected deployment, set the same variable in the hosting dashboard and redeploy. Keep the key out of Git and public preview deployments.
 
 ## Record the demo
 
-1. Send **Make a 20-second synthwave track with a slow intro and a punchy drop.**
-2. Send **Set the intro to 4 seconds.** The duration control changes on screen.
-3. Click **Render take** (or send **Generate the audio**).
-4. Send **Play from the drop.** If a live composition uses a different name for the drop, use the visible section name or a timestamp.
+Follow [DEMO.md](DEMO.md): a scene-by-scene script with the exact commands and what to point at. Type `help` in the app for the full command list.
 
 ## How it works
 
-The Chat SDK adapter calls ElevenLabs Music for the structured arrangement and audio. The app builds a json-render spec from the returned section list and renders it as a Chat SDK widget. The Vercel UI SDK bridge discovers the mounted controls, and the adapter dispatches duration and playback actions through it. The inline player uses the [ElevenLabs UI Audio Player](https://github.com/elevenlabs/ui/blob/1909af6b522dc97f2ec8f49230be2e9a1a7f6e7e/apps/www/registry/elevenlabs-ui/ui/audio-player.tsx), adapted to Dropmark’s stylesheet. The demo recognizes a small vocabulary of chat commands and needs no second model provider or Symphony runtime.
+The Chat SDK adapter calls ElevenLabs Music for the structured arrangement and audio. Each reply carries a json-render spec built from a small widget catalog (timeline, sections, transport, takes), rendered inside the assistant turn. Every editable control in those widgets is a Vercel UI SDK primitive, and the adapter applies chat commands through the UI SDK bridge (`ui_act`), so a typed command and a click run through the same control. [WIDGETS.md](WIDGETS.md) explains the pieces and shows how to add a widget.
+
+The player, level meter and render status use [ElevenLabs UI](https://github.com/elevenlabs/ui) components (Audio Player, Matrix, ShimmeringText) copied in at commit `1909af6` and adapted to Dropmark’s stylesheet. The demo recognizes a fixed vocabulary of chat commands and needs no second model provider or Symphony runtime.
 
 The packed Chat SDK preview in `vendor/` comes from [Chat SDK PR #48](https://github.com/Sarthakischauhan/chat-sdk/pull/48). It lets the app install before the new SDK exports are published to npm.
