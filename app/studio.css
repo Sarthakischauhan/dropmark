@@ -557,3 +557,10 @@ button { font: inherit; color: inherit; }
   .app, .app * { animation: none !important; transition: none !important; }
   .flash { display: none; }
 }
+
+/* iOS Safari zooms into any text field under 16px and stays zoomed. Touch screens get 16px fields. */
+@media (pointer: coarse) {
+  .app textarea,
+  .app input:not([type="range"]) { font-size: 16px; }
+  .tag-input { width: 140px; height: 28px; }
+}
