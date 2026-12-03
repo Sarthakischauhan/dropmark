@@ -23,6 +23,7 @@ import {
   clock, planSchema, samePlan, sectionName, sectionStart, totalSeconds, type Plan,
 } from "../lib/music";
 import { peaks } from "../lib/waveform";
+import { avatarGradient, avatarSeed } from "../lib/avatar";
 
 /* UI SDK primitives. The agent drives these exact controls through ui_snapshot / ui_act. */
 
@@ -273,6 +274,9 @@ function Dropmark() {
   }, [commitDraft, commitTake]);
 
   const adapter = useMemo<ChatAdapter>(() => ({
+    // Each new conversation starts empty. The SDK only clears the feed on a thread switch
+    // when the adapter can load messages.
+    async loadMessages() { return []; },
     async *sendMessage({ message, signal, uiTools: tools }) {
       const text = message.parts.map((part) => part.type === "text" && typeof part.text === "string" ? part.text : "").join(" ").trim();
       const command = text.toLowerCase().replace(/[.!?]+$/, "").trim();
@@ -389,6 +393,7 @@ function Shell({ onReset, sendRef }: { onReset: () => void; sendRef: React.Mutab
   useLayoutEffect(() => { if (status === "submitted") scrollToBottom(); }, [status, scrollToBottom]);
 
   sendRef.current = (text: string) => { void sendMessage({ text }); };
+  const avatar = useConversationAvatar(activeThreadId);
 
   const respondToWidget = useCallback(async (response: { label?: string; actionId?: string; value?: unknown }) => {
     const text = response.label ?? response.actionId ?? (typeof response.value === "string" ? response.value : JSON.stringify(response.value));
@@ -410,7 +415,7 @@ function Shell({ onReset, sendRef }: { onReset: () => void; sendRef: React.Mutab
 
   const thinking = isSending || task !== null;
   const caption = task === "render" ? (live ? "Rendering with ElevenLabs Music…" : "Rendering a local preview…")
-    : thinking ? "Drafting the arrangement…" : "Press / to focus · Enter to send";
+    : thinking ? "Drafting the arrangement…" : "";
 
   return (
     <div className="app" data-theme={resolvedTheme} data-home={home || undefined}>
@@ -431,7 +436,8 @@ function Shell({ onReset, sendRef }: { onReset: () => void; sendRef: React.Mutab
       </header>
 
       <WidgetProvider widgets={widgets} respondToWidget={respondToWidget} disabled={isSending}>
-        <main ref={feedRef} className="canvas chat-root" data-theme={resolvedTheme}>
+        <main ref={feedRef} className="canvas chat-root" data-theme={resolvedTheme}
+          style={avatar ? { "--avatar-from": avatar.from, "--avatar-to": avatar.to } as React.CSSProperties : undefined}>
           {home ? <Home /> : <div className="feed"><Message /></div>}
         </main>
       </WidgetProvider>
@@ -440,32 +446,35 @@ function Shell({ onReset, sendRef }: { onReset: () => void; sendRef: React.Mutab
         <ChatComposer
           showModelSelector={false}
           showAttachments={false}
-          placeholder={home ? "Make a 20-second synthwave track with a slow intro and a punchy drop" : "Describe a track, or say what to change"}
+          placeholder={home ? "Describe a track" : "Describe a track, or say what to change"}
           inputLabel="Message Dropmark"
         />
-        <p className="caption" role="status" aria-live="polite">{caption}</p>
-        {home && <Starters />}
+        {home ? <Starters /> : <p className="caption" role="status" aria-live="polite">{caption}</p>}
       </div>
     </div>
   );
 }
 
+/** One gradient avatar per conversation, seeded by when that conversation started. */
+function useConversationAvatar(conversationId: string | null | undefined) {
+  const [avatar, setAvatar] = useState<{ from: string; to: string } | null>(null);
+  useEffect(() => {
+    if (!conversationId) return;
+    let live = true;
+    void avatarGradient(avatarSeed(conversationId)).then((next) => { if (live) setAvatar(next); });
+    return () => { live = false; };
+  }, [conversationId]);
+  return avatar;
+}
+
 function Home() {
-  return (
-    <div className="home">
-      <h1>Describe a track. Shape it by talking.</h1>
-      <p>
-        Dropmark drafts an arrangement from one sentence and renders it inline. Every command you type moves
-        the same control your cursor would.
-      </p>
-    </div>
-  );
+  return <div className="home"><h1>What should we make?</h1></div>;
 }
 
 const starters = [
-  "Make a 20-second synthwave track with a slow intro and a punchy drop",
-  "Make a 30-second lo-fi loop with dusty drums and mellow keys",
-  "Compose a 25-second cinematic rise from soft strings to a brass hit",
+  { label: "Synthwave drop", prompt: "Make a 20-second synthwave track with a slow intro and a punchy drop" },
+  { label: "Lo-fi loop", prompt: "Make a 30-second lo-fi loop with dusty drums and mellow keys" },
+  { label: "Cinematic rise", prompt: "Compose a 25-second cinematic rise from soft strings to a brass hit" },
 ];
 
 function Starters() {
@@ -473,8 +482,8 @@ function Starters() {
   const { isSending } = useMessages();
   return (
     <ul className="starters" aria-label="Example prompts">
-      {starters.map((prompt) => (
-        <li key={prompt}><button type="button" disabled={isSending} onClick={() => send(prompt)}>{prompt}</button></li>
+      {starters.map(({ label, prompt }) => (
+        <li key={label}><button type="button" title={prompt} disabled={isSending} onClick={() => send(prompt)}>{label}</button></li>
       ))}
     </ul>
   );

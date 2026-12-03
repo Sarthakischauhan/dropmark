@@ -141,8 +141,7 @@ button { font: inherit; color: inherit; }
 .feed .chat-messages-inner { width: 100%; }
 .feed .chat-message-feedback { display: none; }
 
-/* Assistant avatar: the vercel/avatar gradient for the name "dropmark"
-   (SHA-1 byte sum -> hue 11, hsl(11 95% 50%) to its triad). Computed once, no network request. */
+/* Assistant avatar: a vercel/avatar gradient, seeded per conversation (see lib/avatar.ts). */
 .feed .chat-message-assistant-inner { position: relative; padding-left: 28px; }
 .feed .chat-message-assistant-inner::before {
   content: "";
@@ -152,7 +151,7 @@ button { font: inherit; color: inherit; }
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #f93306, #06f933);
+  background: linear-gradient(135deg, var(--avatar-from, var(--fg)), var(--avatar-to, var(--fg)));
 }
 
 /* Home */
@@ -160,22 +159,18 @@ button { font: inherit; color: inherit; }
 .home {
   height: 100%;
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  padding: 0 16px 32px;
-  text-align: center;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px 24px;
 }
 .home h1 {
   margin: 0;
-  font-size: 32px;
-  line-height: 40px;
+  font-size: 28px;
+  line-height: 36px;
   font-weight: 500;
   letter-spacing: -0.04em;
-  text-wrap: balance;
+  text-align: center;
 }
-.home p { margin: 0; max-width: 52ch; color: var(--fg-2); font-size: 16px; line-height: 24px; text-wrap: pretty; }
 
 /* Dock */
 
@@ -200,22 +195,21 @@ button { font: inherit; color: inherit; }
 .app[data-home] .dock::before { display: none; }
 
 .dock .chat-composer-shell { margin: 0 auto; }
-.caption { margin: 0; font-size: 13px; line-height: 18px; color: var(--fg-2); }
+.caption { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--fg-2); }
 
-.starters { display: grid; gap: 2px; width: min(100%, 560px); margin: 16px 0 0; padding: 0; list-style: none; }
+.starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .starters button {
-  width: 100%;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--radius-control);
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
   background: none;
   color: var(--fg-2);
-  font-size: 14px;
-  line-height: 20px;
-  text-align: center;
+  font-size: 13px;
   cursor: pointer;
 }
-.starters button:hover:not(:disabled) { background: var(--surface); color: var(--fg); }
+.starters button:hover:not(:disabled) { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 30%, var(--hairline)); }
+.starters button:disabled { opacity: 0.5; cursor: default; }
 
 /* Generated view: one surface, no nested cards */
 
@@ -337,10 +331,13 @@ button { font: inherit; color: inherit; }
   width: min(100%, var(--feed));
   margin: 0;
   border: 1px solid var(--hairline);
-  border-radius: 3px;
+  border-radius: 999px;
   background: var(--bg-2);
   box-shadow: none;
+  transition: border-radius 160ms ease-out, border-color 120ms;
 }
+/* Round at rest; once focused or holding text it opens into a squarer field. */
+.dock.chat-root .chat-composer-shell[data-expanded="true"] { border-radius: 3px; }
 .dock.chat-root .chat-composer-shell:focus-within { border-color: color-mix(in srgb, var(--fg) 40%, var(--hairline)); }
 
 /* Send: Radix arrow-up in place of the SDK's paper plane. The stop state keeps its square. */
