@@ -11,9 +11,9 @@ The interface follows [vercel.com/design.md](https://vercel.com/design.md) for t
 
 ## Layout (Osmo)
 
-- 60px topbar: the orb mark and name on the left. On the right, the mode (ElevenLabs Music or Sample mode) and **New track**.
-- One centred feed, 608px. User turns are pill bubbles on the right. Assistant turns carry a solid orb avatar.
-- The composer is the chat SDK's `ChatComposer`, always open and docked under the feed at the feed's width: a 12px-radius field on a hairline border that brightens on focus. `/` focuses it from anywhere. A caption under it says what Dropmark is doing.
+- 60px topbar: a round mark and the name on the left. On the right, the mode (ElevenLabs Music or Sample mode) and **New track**.
+- One centred feed, 608px. User turns are pill bubbles on the right. Assistant turns carry a [vercel/avatar](https://github.com/vercel/avatar) gradient for the name "dropmark", computed locally.
+- The composer is the chat SDK's `ChatComposer`, always open and docked under the feed at the feed's width: a 3px-radius field with an arrow-up send icon, on a hairline border that brightens on focus. `/` focuses it from anywhere. A caption under it says what Dropmark is doing.
 - Home: the dock holds the middle of the screen with a heading, the composer and three example prompts. The first
   turn collapses the spacer row and the dock glides to the bottom.
 
@@ -31,7 +31,7 @@ setting and has no switcher.
 
 - **Type**: Geist Sans throughout, Geist Mono only for command text. 400 body, 500 labels. 14/20 compact,
   13/18 metadata, 32/40 at -0.04em for the home heading.
-- **Radii**: 6px controls, 8px surfaces. 12px for the composer. Round only for avatars and user bubbles.
+- **Radii**: 6px controls, 8px surfaces. 3px for the composer. Round only for avatars and user bubbles.
 - **Colour**: monochrome. The only colours are the mode dot (always next to its label) and error text.
 
 ## The generated view

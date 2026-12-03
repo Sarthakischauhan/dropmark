@@ -141,7 +141,8 @@ button { font: inherit; color: inherit; }
 .feed .chat-messages-inner { width: 100%; }
 .feed .chat-message-feedback { display: none; }
 
-/* Assistant turns carry Osmo's solid orb as their avatar. */
+/* Assistant avatar: the vercel/avatar gradient for the name "dropmark"
+   (SHA-1 byte sum -> hue 11, hsl(11 95% 50%) to its triad). Computed once, no network request. */
 .feed .chat-message-assistant-inner { position: relative; padding-left: 28px; }
 .feed .chat-message-assistant-inner::before {
   content: "";
@@ -151,7 +152,7 @@ button { font: inherit; color: inherit; }
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--fg);
+  background: linear-gradient(135deg, #f93306, #06f933);
 }
 
 /* Home */
@@ -336,8 +337,22 @@ button { font: inherit; color: inherit; }
   width: min(100%, var(--feed));
   margin: 0;
   border: 1px solid var(--hairline);
-  border-radius: 12px;
+  border-radius: 3px;
   background: var(--bg-2);
   box-shadow: none;
 }
 .dock.chat-root .chat-composer-shell:focus-within { border-color: color-mix(in srgb, var(--fg) 40%, var(--hairline)); }
+
+/* Send: Radix arrow-up in place of the SDK's paper plane. The stop state keeps its square. */
+.dock .chat-send[data-state="send"] svg { display: none; }
+.dock .chat-send[data-state="send"]::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  -webkit-mask: var(--arrow-up) center / contain no-repeat;
+  mask: var(--arrow-up) center / contain no-repeat;
+}
+.dock {
+  --arrow-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M7.14645 2.14645C7.34171 1.95118 7.65829 1.95118 7.85355 2.14645L11.8536 6.14645C12.0488 6.34171 12.0488 6.65829 11.8536 6.85355C11.6583 7.04882 11.3417 7.04882 11.1464 6.85355L8 3.70711L8 12.5C8 12.7761 7.77614 13 7.5 13C7.22386 13 7 12.7761 7 12.5L7 3.70711L3.85355 6.85355C3.65829 7.04882 3.34171 7.04882 3.14645 6.85355C2.95118 6.65829 2.95118 6.34171 3.14645 6.14645L7.14645 2.14645Z'/%3E%3C/svg%3E");
+}
