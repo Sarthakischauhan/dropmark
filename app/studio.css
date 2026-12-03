@@ -22,6 +22,7 @@
   --radius-control: 6px;
   --radius-surface: 8px;
   --feed: 608px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   height: 100dvh;
   display: grid;
@@ -227,6 +228,7 @@ button { font: inherit; color: inherit; }
 
 /* Timeline: chart marks, square, directly labelled */
 .timeline[data-stale] .wave { opacity: 0.4; }
+.wave { transition: opacity 240ms; animation: fade 420ms var(--ease) both; }
 .lanes { position: relative; display: flex; gap: 1px; height: 96px; }
 .lane {
   position: relative;
@@ -237,7 +239,7 @@ button { font: inherit; color: inherit; }
   justify-content: space-between;
   padding: 6px 8px;
   background: var(--surface-2);
-  transition: flex-grow 160ms ease-out;
+  transition: flex-grow 280ms var(--ease), background-color 200ms;
 }
 .lane[data-playing] { background: var(--surface-3); }
 .lane-name, .lane-time { position: relative; z-index: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 18px; }
@@ -254,6 +256,8 @@ button { font: inherit; color: inherit; }
 /* Sections: native range inputs with visible labels and units */
 .sections { display: grid; }
 .section {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(120px, 200px) 40px;
   align-items: center;
@@ -291,7 +295,22 @@ button { font: inherit; color: inherit; }
 .hint:hover:not(:disabled) { text-decoration-color: var(--fg); }
 .hint:disabled { opacity: 0.5; cursor: default; }
 
-.superseded { margin: 8px 0 0; font-size: 13px; color: var(--fg-2); }
+/* A replaced arrangement: its shape, one line of context, no live controls. */
+.retired { display: grid; gap: 6px; margin-top: 12px; animation: fade 320ms var(--ease) both; }
+.retired-strip { display: flex; gap: 1px; height: 22px; opacity: 0.7; }
+.retired-strip span {
+  min-width: 0;
+  flex-basis: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--surface-2);
+  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 22px;
+}
+.retired p { margin: 0; font-size: 13px; line-height: 18px; }
 
 /* ElevenLabs UI play button, in the monochrome system */
 .el-audio { display: none; }
@@ -323,9 +342,6 @@ button { font: inherit; color: inherit; }
   .arrangement-foot { flex-wrap: wrap; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .app, .lane { transition: none; }
-}
 
 .dock.chat-root .chat-composer-shell {
   width: min(100%, var(--feed));
@@ -352,4 +368,36 @@ button { font: inherit; color: inherit; }
 }
 .dock {
   --arrow-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M7.14645 2.14645C7.34171 1.95118 7.65829 1.95118 7.85355 2.14645L11.8536 6.14645C12.0488 6.34171 12.0488 6.65829 11.8536 6.85355C11.6583 7.04882 11.3417 7.04882 11.1464 6.85355L8 3.70711L8 12.5C8 12.7761 7.77614 13 7.5 13C7.22386 13 7 12.7761 7 12.5L7 3.70711L3.85355 6.85355C3.65829 7.04882 3.34171 7.04882 3.14645 6.85355C2.95118 6.65829 2.95118 6.34171 3.14645 6.14645L7.14645 2.14645Z'/%3E%3C/svg%3E");
+}
+
+/* Motion. Things arrive with a short fade and rise; nothing loops or bounces. */
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+.feed .chat-message-bubble,
+.feed .chat-message-assistant-inner { animation: rise 320ms var(--ease) both; }
+
+.arrangement { animation: rise 420ms var(--ease) 80ms both; }
+.arrangement .timeline { animation: fade 400ms var(--ease) 160ms both; }
+.arrangement .section { animation: rise 360ms var(--ease) both; animation-delay: calc(220ms + var(--i, 0) * 60ms); }
+.arrangement-foot, .hints { animation: fade 360ms var(--ease) 380ms both; }
+.player, .note { animation: fade 260ms var(--ease) both; }
+.home h1, .starters { animation: rise 480ms var(--ease) both; }
+.starters { animation-delay: 80ms; }
+
+/* An agent edit pulses the row it changed, so a command visibly lands on the right control. */
+.flash {
+  position: absolute;
+  inset: 0 -8px;
+  z-index: -1;
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
+  pointer-events: none;
+  animation: flash 1400ms var(--ease) forwards;
+}
+@keyframes flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app, .app * { animation: none !important; transition: none !important; }
+  .flash { display: none; }
 }

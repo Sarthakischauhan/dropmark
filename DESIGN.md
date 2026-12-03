@@ -43,7 +43,20 @@ setting and has no switcher.
 - Footer: player on the left. Actions on the right, with at most one primary.
 - A note explains a stale take (the arrangement changed after rendering) or an error in plain words.
 - "Try" lists two commands that fit the current state, as text links that send through chat.
-- Older arrangements in the feed collapse to one line.
+- Older arrangements fold down to their shape (a thin strip of sections) plus one line saying which arrangement replaced them. They keep no live controls.
+
+## Targeting (UI SDK)
+
+Every arrangement is a labelled `<section>` named "Arrangement N", its place in the conversation. Commands act
+through UI SDK path refs such as `Arrangement 2 > Chorus 2 duration`, so they can only reach the newest widget's
+control, never an older one higher in the feed. Repeated section names are numbered ("Chorus 1", "Chorus 2") so
+every control has its own name. A bare "chorus" with two choruses gets a question back, not a guess.
+
+## Motion
+
+Messages and widgets arrive with a short fade and 6px rise. Section rows stagger in. Lanes ease when a section is
+resized, the waveform fades in, and a section an agent command changed gets a brief highlight. Nothing loops.
+Everything turns off under `prefers-reduced-motion`.
 
 ## Avoided on purpose
 

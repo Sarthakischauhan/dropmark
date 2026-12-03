@@ -65,7 +65,10 @@ const { Root: PlaybackTarget } = createParts(playbackControl, { root: "div" });
 
 /* Session state shared by the adapter and the generated view. */
 
-type Draft = { id: string; plan: Plan; preview: boolean };
+/** `number` is the arrangement's place in the conversation. It names the widget's UI SDK region. */
+type Draft = { id: string; number: number; plan: Plan; preview: boolean };
+type Retired = { number: number; plan: Plan };
+type Flash = { index: number; stamp: number } | null;
 type Take = { id: string; number: number; url: string; plan: Plan; preview: boolean; peaks: number[] };
 type Task = "plan" | "render" | null;
 
@@ -76,7 +79,9 @@ type Session = {
   takes: number;
   task: Task;
   error: string | null;
-  setDuration: (index: number, seconds: number) => void;
+  retired: Record<string, Retired>;
+  flash: Flash;
+  setDuration: (index: number, seconds: number, source?: "agent" | "user") => void;
   generate: () => Promise<string>;
   send: (text: string) => void;
 };
@@ -159,19 +164,45 @@ function reply(text: string, parts: ChatMessage["parts"] = []): ChatMessage {
   return { id: crypto.randomUUID(), role: "assistant", parts: [{ type: "text", text }, ...parts] };
 }
 
-function matchesSection(name: string, query: string) {
-  const lower = name.toLowerCase();
-  return lower === query || lower.split(/\W+/).includes(query);
+/**
+ * Section names as the widget shows them. Repeats get numbers ("Chorus 1", "Chorus 2"),
+ * so every control in a widget has its own accessible name.
+ */
+function displayNames(plan: Plan) {
+  const base = plan.chunks.map(({ text }) => sectionName(text));
+  const seen = new Map<string, number>();
+  return base.map((name) => {
+    if (base.filter((other) => other === name).length === 1) return name;
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    return `${name} ${n}`;
+  });
 }
 
 function names(plan: Plan) {
-  return plan.chunks.map(({ text }) => sectionName(text).toLowerCase());
+  return displayNames(plan).map((name) => name.toLowerCase());
 }
 
-const controlSnapshot = z.array(z.object({
-  ref: z.string(), label: z.string().optional(), component: z.string(),
-  actions: z.array(z.string()), offPage: z.boolean().optional(),
-}));
+/** Find one section by what the user typed. An exact name wins; a bare "chorus" with two choruses is ambiguous. */
+function findSection(plan: Plan, query: string) {
+  const all = displayNames(plan);
+  const exact = all.findIndex((name) => name.toLowerCase() === query);
+  if (exact >= 0) return { index: exact, name: all[exact] };
+  const loose = all.flatMap((name, index) => name.toLowerCase().split(/\W+/).includes(query) ? [{ index, name }] : []);
+  if (loose.length > 1) {
+    throw new Error(`There are ${loose.length} ${query} sections: ${loose.map(({ name }) => name).join(", ")}. Say which, like “Set ${loose[1].name.toLowerCase()} to 8 seconds”.`);
+  }
+  return loose[0];
+}
+
+/**
+ * UI SDK refs scoped to one widget. Each arrangement is a labelled <section>, so a path like
+ * "Arrangement 2 > Intro duration" can only reach that widget's control, whatever else is in the feed.
+ */
+const region = (number: number) => `Arrangement ${number}`;
+const durationRef = (number: number, name: string) => `${region(number)} > ${name} duration`;
+const playbackRef = (number: number, take: number) => `${region(number)} > Take ${take} playback`;
+
 const actionResult = z.object({ ok: z.boolean(), error: z.object({ message: z.string() }).optional() });
 
 /* App */
@@ -191,6 +222,9 @@ function Dropmark() {
   const [takes, setTakes] = useState(0);
   const [task, setTask] = useState<Task>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retired, setRetired] = useState<Record<string, Retired>>({});
+  const [flash, setFlash] = useState<Flash>(null);
+  const arrangements = useRef(0);
   const [uiTools, setUiTools] = useState<ReturnType<typeof createBrowserUiTools>>();
   const sendRef = useRef<(text: string) => void>(() => undefined);
 
@@ -216,7 +250,7 @@ function Dropmark() {
   const commitDraft = useCallback((next: Draft | null) => { draftRef.current = next; setDraft(next); }, []);
   const commitTake = useCallback((next: Take | null) => { takeRef.current = next; setTake(next); }, []);
 
-  const setDuration = useCallback((index: number, seconds: number) => {
+  const setDuration = useCallback((index: number, seconds: number, source: "agent" | "user" = "user") => {
     const current = draftRef.current;
     if (!current) throw new Error("Describe a track first.");
     if (rendering.current) throw new Error("Wait for the take to finish rendering.");
@@ -230,6 +264,7 @@ function Dropmark() {
     }
     commitDraft({ ...current, plan: plan.data });
     setError(null);
+    if (source === "agent") setFlash({ index, stamp: Date.now() });
   }, [commitDraft]);
 
   const generate = useCallback(async () => {
@@ -271,6 +306,9 @@ function Dropmark() {
     commitTake(null);
     setTakes(0);
     setError(null);
+    setRetired({});
+    setFlash(null);
+    arrangements.current = 0;
   }, [commitDraft, commitTake]);
 
   const adapter = useMemo<ChatAdapter>(() => ({
@@ -286,25 +324,24 @@ function Dropmark() {
 
         if (duration || playback || command === "pause" || command === "stop") {
           if (!tools) throw new Error("The controls are still loading. Try again in a moment.");
-          const controls = controlSnapshot.parse(tools.ui_snapshot()).filter((control) => !control.offPage);
 
           if (duration) {
             const current = draftRef.current;
             if (!current) throw new Error("Describe a track first, then shape its sections.");
-            const name = current.plan.chunks.map(({ text: t }) => sectionName(t)).find((n) => matchesSection(n, duration[1]));
-            if (!name) throw new Error(`There is no “${duration[1]}” section. This arrangement has ${names(current.plan).join(", ")}.`);
-            const target = controls.find(({ label, actions }) => label === `${name} duration` && actions.includes("setValue"));
-            if (!target) throw new Error(`Scroll the ${name.toLowerCase()} control into view, then ask again.`);
-            const result = actionResult.parse(await tools.ui_act({ steps: [{ ref: target.ref, action: "setValue", args: [Number(duration[2])] }] }));
+            const section = findSection(current.plan, duration[1]);
+            if (!section) throw new Error(`There is no “${duration[1]}” section. This arrangement has ${names(current.plan).join(", ")}.`);
+            const result = actionResult.parse(await tools.ui_act({ steps: [
+              { ref: durationRef(current.number, section.name), action: "setValue", args: [Number(duration[2])] },
+            ] }));
             if (!result.ok) throw new Error(result.error?.message ?? "Could not change that section.");
             const stale = takeRef.current && draftRef.current && !samePlan(takeRef.current.plan, draftRef.current.plan);
-            yield reply(`${name} is ${duration[2]} seconds now.${stale ? " Render a new take to hear it." : ""}`);
+            yield reply(`${section.name} is ${duration[2]} seconds now.${stale ? " Render a new take to hear it." : ""}`);
             return;
           }
 
           const current = takeRef.current;
-          const target = controls.find(({ component, actions }) => component === "track-player" && actions.length);
-          if (!current || !target) throw new Error("Render a take first, then I can play it.");
+          const owner = draftRef.current;
+          if (!current || !owner) throw new Error("Render a take first, then I can play it.");
           let seconds = 0;
           let where = "the start";
           if (playback?.[1]) {
@@ -312,15 +349,16 @@ function Dropmark() {
             const time = /^(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)?$/.exec(seek);
             if (time) { seconds = Number(time[1]); where = clock(seconds); }
             else {
-              const index = current.plan.chunks.findIndex(({ text: t }) => matchesSection(sectionName(t), seek));
-              if (index < 0) throw new Error(`Take ${current.number} has no “${seek}” section.`);
-              seconds = sectionStart(current.plan, index);
-              where = `the ${sectionName(current.plan.chunks[index].text).toLowerCase()} at ${clock(seconds)}`;
+              const section = findSection(current.plan, seek);
+              if (!section) throw new Error(`Take ${current.number} has no “${seek}” section.`);
+              seconds = sectionStart(current.plan, section.index);
+              where = `the ${section.name.toLowerCase()} at ${clock(seconds)}`;
             }
           }
           const paused = command === "pause" || command === "stop";
+          const ref = playbackRef(owner.number, current.number);
           const result = actionResult.parse(await tools.ui_act({ steps: [
-            paused ? { ref: target.ref, action: "pause" } : { ref: target.ref, action: "playFrom", args: [seconds] },
+            paused ? { ref, action: "pause" } : { ref, action: "playFrom", args: [seconds] },
           ] }));
           if (!result.ok) throw new Error(result.error?.message ?? "Could not control playback.");
           yield reply(paused ? "Paused." : `Playing take ${current.number} from ${where}.`);
@@ -346,7 +384,13 @@ function Dropmark() {
         setTask("plan");
         const response = await callMusic({ action: "plan", prompt: text }, signal);
         const body = await response.json();
-        const next: Draft = { id: crypto.randomUUID(), plan: planSchema.parse(body.plan), preview: body.preview === true };
+        const previous = draftRef.current;
+        arrangements.current += 1;
+        const next: Draft = {
+          id: crypto.randomUUID(), number: arrangements.current,
+          plan: planSchema.parse(body.plan), preview: body.preview === true,
+        };
+        if (previous) setRetired((all) => ({ ...all, [previous.id]: { number: previous.number, plan: previous.plan } }));
         commitDraft(next);
         commitTake(null);
         setError(null);
@@ -364,7 +408,7 @@ function Dropmark() {
   }), [commitDraft, commitTake, generate]);
 
   const session: Session = {
-    live, draft, take, takes, task, error, setDuration, generate,
+    live, draft, take, takes, task, error, retired, flash, setDuration, generate,
     send: (text) => sendRef.current(text),
   };
 
@@ -494,9 +538,10 @@ function Starters() {
 const ArrangementId = createContext<string | null>(null);
 
 function ArrangementView({ id, children }: { id: string; children: ReactNode }) {
-  const { draft, take, task, error, generate, send } = useSession();
+  const { draft, take, task, error, generate, send, retired } = useSession();
   if (!draft || draft.id !== id) {
-    return <p className="superseded">Replaced by a newer arrangement.</p>;
+    const old = retired[id];
+    return old ? <RetiredView retired={old} current={draft?.number} /> : null;
   }
   const total = totalSeconds(draft.plan);
   const stale = take ? !samePlan(take.plan, draft.plan) : false;
@@ -508,9 +553,9 @@ function ArrangementView({ id, children }: { id: string; children: ReactNode }) 
 
   return (
     <ArrangementId.Provider value={id}>
-      <section className="arrangement" aria-label="Arrangement">
+      <section className="arrangement" aria-label={region(draft.number)}>
         <header className="arrangement-head">
-          <h2>Arrangement</h2>
+          <h2>{region(draft.number)}</h2>
           <span className="numeric">{clock(total)} of 2:00{draft.preview ? " · sample" : ""}</span>
         </header>
 
@@ -548,6 +593,23 @@ function ArrangementView({ id, children }: { id: string; children: ReactNode }) 
   );
 }
 
+/** A replaced arrangement folds down to its shape, so the history stays readable without live controls. */
+function RetiredView({ retired, current }: { retired: Retired; current?: number }) {
+  const labels = displayNames(retired.plan);
+  return (
+    <div className="retired" aria-label={`${region(retired.number)}, replaced`}>
+      <div className="retired-strip" aria-hidden="true">
+        {retired.plan.chunks.map((chunk, index) => (
+          <span key={index} style={{ flexGrow: chunk.duration_ms }}>{labels[index]}</span>
+        ))}
+      </div>
+      <p className="muted">
+        {region(retired.number)} · {clock(totalSeconds(retired.plan))} · replaced{current ? ` by arrangement ${current}` : ""}
+      </p>
+    </div>
+  );
+}
+
 function Timeline({ plan, take, stale }: { plan: Plan; take: Take | null; stale: boolean }) {
   const total = totalSeconds(plan);
   return (
@@ -569,11 +631,12 @@ function TimelineBlock({ plan, index, take }: { plan: Plan; index: number; take:
   const time = useAudioPlayerTime();
   const player = useAudioPlayer();
   const chunk = plan.chunks[index];
+  const label = displayNames(plan)[index];
   const start = sectionStart(plan, index);
   const playing = !!take && player.isPlaying && time >= start && time < start + chunk.duration_ms / 1000;
   return (
     <div className="lane" data-playing={playing || undefined} style={{ flexGrow: chunk.duration_ms }}>
-      <span className="lane-name">{sectionName(chunk.text)}</span>
+      <span className="lane-name">{label}</span>
       <span className="lane-time numeric">{chunk.duration_ms / 1000}s</span>
     </div>
   );
@@ -614,11 +677,11 @@ function Waveform({ take, planTotal }: { take: Take; planTotal: number }) {
 }
 
 function SectionControl({ index }: { index: number }) {
-  const { draft, task, setDuration } = useSession();
+  const { draft, task, setDuration, flash } = useSession();
   const id = useContext(ArrangementId);
   const chunk = draft?.id === id ? draft.plan.chunks[index] : undefined;
   if (!draft || !chunk) return null;
-  const name = sectionName(chunk.text);
+  const name = displayNames(draft.plan)[index];
   const seconds = chunk.duration_ms / 1000;
   const headroom = MAX_SECONDS - totalSeconds(draft.plan);
   const max = Math.min(MAX_SECONDS, seconds + headroom, Math.max(30, seconds + 10));
@@ -626,7 +689,9 @@ function SectionControl({ index }: { index: number }) {
 
   return (
     <DurationTarget className="section" aria-label={`${name} duration`} value={seconds}
-      onDuration={(value: number) => setDuration(index, value)}>
+      style={{ "--i": index } as React.CSSProperties}
+      onDuration={(value: number) => setDuration(index, value, "agent")}>
+      {flash?.index === index && <span className="flash" key={flash.stamp} aria-hidden="true" />}
       <div className="section-text">
         <label htmlFor={inputId}>{name}</label>
         {chunk.positive_styles.length > 0 && <span className="muted">{chunk.positive_styles.slice(0, 4).join(", ")}</span>}
