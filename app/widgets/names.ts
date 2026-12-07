@@ -1,9 +1,5 @@
 import { sectionName, type Plan } from "../../lib/music";
 
-/**
- * Section names as the widgets show them. Repeats get numbers ("Chorus 1", "Chorus 2"),
- * so every control in a widget has its own accessible name for the UI SDK to find.
- */
 export function displayNames(plan: Plan) {
   const base = plan.chunks.map(({ text }) => sectionName(text));
   const seen = new Map<string, number>();
@@ -19,7 +15,6 @@ export function lowerNames(plan: Plan) {
   return displayNames(plan).map((name) => name.toLowerCase());
 }
 
-/** Find one section by what the user typed. An exact name wins; a bare "chorus" with two choruses asks back. */
 export function findSection(plan: Plan, query: string) {
   const all = displayNames(plan);
   const q = query.trim().toLowerCase();
@@ -33,18 +28,15 @@ export function findSection(plan: Plan, query: string) {
   return loose[0];
 }
 
-/**
- * UI SDK refs, scoped to one widget. Each arrangement is a labelled <section>, so a path like
- * "Arrangement 2 > Intro duration" only reaches that widget's control, whatever else is in the feed.
- */
 export const region = (arrangement: number) => `Arrangement ${arrangement}`;
 export const refs = {
   duration: (arrangement: number, section: string) => `${region(arrangement)} > ${section} duration`,
   styles: (arrangement: number, section: string) => `${region(arrangement)} > ${section} styles`,
   sections: (arrangement: number) => `${region(arrangement)} > Sections`,
   playback: (arrangement: number, take: number) => `${region(arrangement)} > Take ${take} playback`,
+  volume: (arrangement: number) => `${region(arrangement)} > Playback volume`,
+  speed: (arrangement: number) => `${region(arrangement)} > Playback speed`,
   takes: (arrangement: number) => `${region(arrangement)} > Takes`,
 };
 
-/** "the intro", but "verse 2" for numbered names. */
 export const theName = (name: string) => (/\d$/.test(name) ? name.toLowerCase() : `the ${name.toLowerCase()}`);

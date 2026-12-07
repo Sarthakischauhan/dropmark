@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "@sarchauhan/chat/styles.css";
+import "./shadcn.css";
 import "./studio.css";
+import "./sidebar-overrides.css";
 
 export const metadata: Metadata = {
   title: "Dropmark",

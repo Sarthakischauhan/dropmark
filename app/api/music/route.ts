@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { planSchema, requestedSeconds, samplePlanFor } from "../../../lib/music";
-import { previewAudio } from "../../../lib/preview-audio";
+import { planSchema, requestedSeconds } from "../../../lib/music";
 
 const requestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("plan"), prompt: z.string().trim().min(1).max(2000) }),
@@ -8,7 +7,7 @@ const requestSchema = z.discriminatedUnion("action", [
 ]);
 
 export function GET() {
-  return Response.json({ live: Boolean(process.env.ELEVENLABS_API_KEY) });
+  return Response.json({ live: Boolean(process.env.ELEVENLABS_API_KEY?.trim()) });
 }
 
 export async function POST(request: Request) {
@@ -16,12 +15,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: "Invalid music request." }, { status: 400 });
 
   const input = parsed.data;
-  const apiKey = process.env.ELEVENLABS_API_KEY;
+  const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
   const isPlan = input.action === "plan";
-  if (!apiKey) {
-    if (input.action === "plan") return Response.json({ plan: samplePlanFor(input.prompt), preview: true });
-    return new Response(previewAudio(input.plan), { headers: { "Content-Type": "audio/wav" } });
-  }
+  if (!apiKey) return Response.json({ error: "ElevenLabs Music is not configured. Set ELEVENLABS_API_KEY." }, { status: 503 });
 
   const url = new URL(isPlan ? "/v1/music/plan" : "/v1/music", "https://api.elevenlabs.io");
   if (!isPlan) url.searchParams.set("output_format", "mp3_44100_128");

@@ -1,0 +1,31 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@source "../components/ui";
+@theme inline {
+  --color-sidebar: var(--bg-2);
+  --color-sidebar-foreground: var(--fg);
+  --color-sidebar-border: var(--hairline);
+  --color-sidebar-accent: var(--surface-2);
+  --color-sidebar-accent-foreground: var(--fg);
+  --color-sidebar-ring: var(--fg-2);
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline);
+  --color-ring: var(--fg-2);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--fg);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--fg-2);
+  --color-popover: var(--bg-2);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--fg);
+  --color-primary-foreground: var(--bg);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--fg);
+  --color-destructive: var(--danger);
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}

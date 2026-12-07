@@ -1,5 +1,3 @@
-// Adapted from ElevenLabs UI (github.com/elevenlabs/ui), commit 1909af6, MIT. See LICENSE.md.
-// Changes: plain CSS classes instead of Tailwind, no glow filter on lit pixels.
 "use client"
 
 import * as React from "react"

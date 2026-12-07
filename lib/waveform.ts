@@ -1,4 +1,3 @@
-/** Reduce an audio blob to normalised peak bars for the timeline. Returns [] if the browser can't decode it. */
 export async function peaks(blob: Blob, bars = 240): Promise<number[]> {
   try {
     const context = new OfflineAudioContext(1, 1, 22050);

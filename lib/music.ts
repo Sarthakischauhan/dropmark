@@ -19,7 +19,6 @@ export function sectionName(text: string) {
 
 type Template = { match: RegExp; sections: [name: string, weight: number, styles: string[]][] };
 
-/** Sample-mode arrangements, picked by genre words in the prompt so the demo works without an API key. */
 const templates: Template[] = [
   { match: /lo-?fi|hip ?hop|boom ?bap|chill/i, sections: [
     ["Intro", 2, ["mellow keys", "vinyl crackle"]],
@@ -47,7 +46,6 @@ const templates: Template[] = [
   ] },
 ];
 
-/** "20-second", "30 sec", "1 minute", "90s" → seconds. Falls back to 20, the API's default length here. */
 export function requestedSeconds(prompt: string) {
   const minutes = /(\d+(?:\.\d+)?)\s*-?\s*(?:minutes?|mins?)\b/i.exec(prompt);
   const seconds = /(\d+)\s*-?\s*(?:seconds?|secs?|s)\b/i.exec(prompt);
@@ -60,7 +58,6 @@ export function samplePlanFor(prompt: string): Plan {
   const total = requestedSeconds(prompt);
   const weight = template.sections.reduce((sum, [, w]) => sum + w, 0);
   const lengths = template.sections.map(([, w]) => Math.max(3, Math.round((w / weight) * total)));
-  // Rounding drifts by a second or two: settle the difference on the longest section so the total is exact.
   const drift = total - lengths.reduce((a, b) => a + b, 0);
   const longest = lengths.indexOf(Math.max(...lengths));
   lengths[longest] = Math.max(3, lengths[longest] + drift);
@@ -72,7 +69,6 @@ export function samplePlanFor(prompt: string): Plan {
   };
 }
 
-/** A blank section for "add a bridge after the verse". */
 export function newSection(name: string, seconds: number): Plan["chunks"][number] {
   const clean = name.trim().replace(/^\w/, (c) => c.toUpperCase());
   return { text: `[${clean}]`, duration_ms: seconds * 1000, positive_styles: [clean.toLowerCase()], negative_styles: [] };

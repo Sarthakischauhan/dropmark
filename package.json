@@ -5,22 +5,32 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.115",
     "@json-render/core": "^0.23.2",
     "@json-render/react": "^0.23.2",
     "@radix-ui/react-slider": "^1.6.1",
+    "@sarchauhan/adapter": "^0.0.1",
     "@sarchauhan/chat": "file:vendor/sarchauhan-chat-0.0.2.tgz",
+    "@tailwindcss/postcss": "^4.3.5",
     "@ui-sdk/core": "^0.1.0-beta.23",
     "@ui-sdk/react": "^0.1.0-beta.23",
+    "ai": "^7.1.1",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "geist": "^1.9.2",
     "lucide-react": "^1.86.0",
     "motion": "^14.14.0",
     "next": "^16.5.0",
+    "radix-ui": "^1.8.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

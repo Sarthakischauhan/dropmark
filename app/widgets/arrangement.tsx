@@ -1,14 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { clock, totalSeconds, type Plan } from "../../lib/music";
-import { displayNames, region } from "./names";
-import { ArrangementId, useSession, type Retired, type Session } from "./session";
+import { clock, totalSeconds } from "../../lib/music";
+import { region } from "./names";
+import { RetiredView } from "./retired-view";
+import { ArrangementId, useSession, type Session } from "./session";
 
-/**
- * The container every arrangement reply renders. It is a labelled <section>, which is what lets the
- * UI SDK tell "Arrangement 1 > Intro duration" from "Arrangement 2 > Intro duration".
- */
 export function Arrangement({ id, view, children }: { id: string; view: string; children: ReactNode }) {
   const session = useSession();
   const { draft, take, error, retired } = session;
@@ -16,7 +13,6 @@ export function Arrangement({ id, view, children }: { id: string; view: string; 
     const old = retired[id];
     return old && old.view === view ? <RetiredView retired={old} current={draft?.number} /> : null;
   }
-  // An earlier copy of the live arrangement: the widget has moved down to the newest reply.
   if (session.view !== view) return null;
   const first = view === id;
   const total = totalSeconds(draft.plan);
@@ -48,25 +44,4 @@ function staleNote({ draft, take, takes }: Session) {
   return current
     ? `Take ${take?.number} is from an earlier edit. Take ${current.number} matches the arrangement.`
     : `You changed the arrangement after take ${take?.number}. Render a new take to hear it.`;
-}
-
-/** A replaced arrangement folds down to its shape, so the history stays readable without live controls. */
-function RetiredView({ retired, current }: { retired: Retired; current?: number }) {
-  return (
-    <div className="retired" aria-label={`${region(retired.number)}, replaced`}>
-      <Strip plan={retired.plan} />
-      <p className="muted">
-        {region(retired.number)} · {clock(totalSeconds(retired.plan))} · replaced{current ? ` by arrangement ${current}` : ""}
-      </p>
-    </div>
-  );
-}
-
-function Strip({ plan }: { plan: Plan }) {
-  const labels = displayNames(plan);
-  return (
-    <div className="retired-strip" aria-hidden="true">
-      {plan.chunks.map((chunk, index) => <span key={index} style={{ flexGrow: chunk.duration_ms }}>{labels[index]}</span>)}
-    </div>
-  );
 }

@@ -1,7 +1,3 @@
-/**
- * Dropmark's command vocabulary. Plain pattern matching, no model call: each command maps to one
- * UI SDK action on one widget, which is what the demo is about.
- */
 
 export type Position = { where: "before" | "after"; section: string } | { where: "end" };
 
@@ -14,6 +10,8 @@ export type Command =
   | { kind: "remove-section"; section: string }
   | { kind: "render" }
   | { kind: "play"; from?: { section: string } | { seconds: number } }
+  | { kind: "volume"; value: number }
+  | { kind: "speed"; value: number }
   | { kind: "pause" }
   | { kind: "loop"; section: string }
   | { kind: "unloop" }
@@ -36,6 +34,8 @@ export const vocabulary: { say: string; does: string }[] = [
   { say: "Loop the chorus", does: "Loop one section" },
   { say: "Stop looping / Pause", does: "Stop the loop or playback" },
   { say: "Switch to take 1", does: "Compare takes" },
+  { say: "Set volume to 70%", does: "Set playback volume (0–100%)" },
+  { say: "Set playback speed to 1.25x", does: "Set playback speed (0.5–2x), without changing the arrangement" },
 ];
 
 export function parse(input: string): Command {
@@ -44,12 +44,13 @@ export function parse(input: string): Command {
   let m: RegExpExecArray | null;
 
   if (/^(?:help|commands|what can (?:you|i) (?:do|say))$/.test(c)) return { kind: "help" };
+  if ((m = /^(?:set|change) (?:the )?(?:playback )?volume to (\d+(?:\.\d+)?)(?:\s*(?:%|percent))?$/.exec(c))) return { kind: "volume", value: Number(m[1]) };
+  if ((m = /^(?:set|change) (?:the )?playback speed to (\d+(?:\.\d+)?)(?:\s*x)?$/.exec(c))) return { kind: "speed", value: Number(m[1]) };
 
   if ((m = new RegExp(String.raw`^(?:set|make|change) ${the}(.+?)(?: duration)?(?: to)? ${SECONDS}$`).exec(c))) {
     return { kind: "duration", section: m[1], seconds: Number(m[2]) };
   }
 
-  // "add a 6-second bridge after the verse", "add an outro", "add a breakdown before chorus 2"
   if ((m = new RegExp(String.raw`^(?:add|insert) an? (?:(\d+)\s*-?\s*(?:s|secs?|seconds?) )?([a-z][a-z0-9 -]*?)(?: section)?(?: (before|after) ${the}(.+?))?(?: (?:of|for|lasting) ${SECONDS})?$`).exec(c))) {
     const seconds = Number(m[1] ?? m[5] ?? 6);
     const position: Position = m[3] ? { where: m[3] as "before" | "after", section: m[4] } : { where: "end" };

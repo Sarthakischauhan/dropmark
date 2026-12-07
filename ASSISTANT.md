@@ -1,0 +1,5 @@
+# AI assistant
+
+Set `ANTHROPIC_API_KEY` in the server environment (for local development, `.env.local`) and restart the server. Optionally set `ANTHROPIC_MODEL`; the default is `claude-haiku-5-5`. Requests to the assistant use the Anthropic API and may incur charges. Missing configuration and provider failures are shown in the chat; they do not silently fall back to a simulated success. The ElevenLabs music service is configured separately.
+
+The Chat SDK's `createAiSdkAdapter` transports messages to `/api/chat` using the AI SDK UI-message stream protocol. A small wrapper consumes the validated command returned in a `data-command` part and executes it through the existing `run` function and allowlisted browser `ui_act` controls. The model call uses the Vercel AI SDK and Anthropic provider; the server holds the provider key. The prebuilt adapter sends only the latest message and its thread endpoints are not used: the current studio session remains in memory. Command generation completes before the result is streamed; this is not a general conversational tool-calling agent.

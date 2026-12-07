@@ -4,7 +4,6 @@ import { clock, totalSeconds } from "../../lib/music";
 import { TakesTarget } from "./primitives";
 import { useOwnDraft, useSession } from "./session";
 
-/** Every take rendered for this arrangement, newest first. Picking one loads it into the player. */
 export function Takes() {
   const draft = useOwnDraft();
   const { takes, take, selectTake, task, flash } = useSession();

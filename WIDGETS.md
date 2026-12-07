@@ -22,7 +22,7 @@ chat message ──▶ adapter (app/studio.tsx)
 
 | File | Role |
 |---|---|
-| `app/widgets/primitives.ts` | UI SDK primitives: `section-duration`, `section-styles`, `arrangement-sections`, `track-player`, `take-picker`, and the `agentActions` allow-list. |
+| `app/widgets/primitives.ts` | UI SDK primitives: `section-duration`, `section-styles`, `arrangement-sections`, `track-player`, `take-picker`, `playback-volume`, `playback-speed`, and the `agentActions` allow-list. |
 | `app/widgets/catalog.tsx` | json-render catalog (`Arrangement`, `Timeline`, `Sections`, `Transport`, `Takes`), the spec schema, and `arrangementSpec()`. |
 | `app/widgets/*.tsx` | The widgets. Each wraps its DOM in a primitive's `Root`. |
 | `app/widgets/names.ts` | Unique section names and the UI SDK path refs (`refs.duration(…)` and friends). |
@@ -39,6 +39,10 @@ Two rules keep commands landing on the right control:
 
 Each command's reply renders a new view of the live arrangement and earlier views fold away, so exactly
 one copy has live controls at any time.
+
+Playback controls adjust the selected audio element, not the generated arrangement: say “Set volume to 70%”
+(0–100%) or “Set playback speed to 1.25x” (0.5–2x). Both controls are disabled until a take exists, and
+settings persist when switching takes. Speed changes playback rate, not provider tempo or rendered audio.
 
 ## Recipe: add a widget
 

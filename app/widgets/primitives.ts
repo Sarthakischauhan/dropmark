@@ -1,8 +1,3 @@
-/**
- * The UI SDK half of every widget. Each primitive is a real control that a person clicks and the agent
- * drives through the same api: ui_snapshot lists it with its state and actions, ui_act calls them.
- * A widget wraps its DOM in one of these `Root`s and passes callbacks into the session.
- */
 import { definePrimitive } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
 
@@ -17,7 +12,6 @@ function seconds(value: unknown) {
   return n;
 }
 
-/** One section's length. Agent: setValue(seconds). */
 const sectionDuration = definePrimitive({
   name: "section-duration",
   options: { value: "number", onDuration: "callback" },
@@ -34,7 +28,6 @@ const sectionDuration = definePrimitive({
   slots: (slot) => ({ root: slot({}) }),
 });
 
-/** One section's style tags, which ElevenLabs Music reads as positive styles. Agent: addStyle, removeStyle. */
 const sectionStyles = definePrimitive({
   name: "section-styles",
   options: { styles: "list", onAdd: "callback", onRemove: "callback" },
@@ -55,7 +48,6 @@ const sectionStyles = definePrimitive({
   slots: (slot) => ({ root: slot({}) }),
 });
 
-/** The list of sections itself. Agent: addSection(name, seconds, at), removeSection(index). */
 const arrangementSections = definePrimitive({
   name: "arrangement-sections",
   options: { sections: "list", onAdd: "callback", onRemove: "callback" },
@@ -83,7 +75,6 @@ const arrangementSections = definePrimitive({
   slots: (slot) => ({ root: slot({}) }),
 });
 
-/** Playback for one take. Agent: playFrom(seconds), pause(), loopSection(start, end, label), clearLoop(). */
 const trackPlayer = definePrimitive({
   name: "track-player",
   options: { onPlayFrom: "callback", onPause: "callback", onLoop: "callback", onClearLoop: "callback" },
@@ -103,7 +94,6 @@ const trackPlayer = definePrimitive({
   slots: (slot) => ({ root: slot({}) }),
 });
 
-/** Which rendered take is loaded. Agent: setValue(takeNumber). */
 const takePicker = definePrimitive({
   name: "take-picker",
   options: { value: "number", takes: "list", onSelect: "callback" },
@@ -122,17 +112,38 @@ const takePicker = definePrimitive({
   slots: (slot) => ({ root: slot({}) }),
 });
 
+const playbackSetting = (name: string, min: number, max: number) => definePrimitive({
+  name,
+  options: { value: "number", enabled: "boolean", onChange: "callback" },
+  state: (options: { value: number; enabled: boolean; onChange: (value: number) => void }) => ({ value: options.value, enabled: options.enabled }),
+  sync: ({ value, enabled }) => ({ value, enabled }),
+  api: ({ options, store }) => ({
+    setValue(value: number) {
+      if (!options().enabled) throw new Error("Render a take first.");
+      if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) throw new Error(`Choose a value from ${min} to ${max}.`);
+      options().onChange(value);
+      store.set({ value });
+    },
+  }),
+  agent: { actions: ["setValue"] },
+  slots: (slot) => ({ root: slot({}) }),
+});
+
+export const { Root: VolumeTarget } = createParts(playbackSetting("playback-volume", 0, 100), { root: "div" });
+export const { Root: SpeedTarget } = createParts(playbackSetting("playback-speed", 0.5, 2), { root: "div" });
+
 export const { Root: DurationTarget } = createParts(sectionDuration, { root: "div" });
 export const { Root: StylesTarget } = createParts(sectionStyles, { root: "div" });
 export const { Root: SectionsTarget } = createParts(arrangementSections, { root: "div" });
 export const { Root: PlaybackTarget } = createParts(trackPlayer, { root: "div" });
 export const { Root: TakesTarget } = createParts(takePicker, { root: "div" });
 
-/** What the agent may call, per primitive. Anything else is refused before it runs. */
 export const agentActions: Record<string, string[]> = {
   "section-duration": ["setValue"],
   "section-styles": ["addStyle", "removeStyle"],
   "arrangement-sections": ["addSection", "removeSection"],
   "track-player": ["playFrom", "pause", "loopSection", "clearLoop"],
   "take-picker": ["setValue"],
+  "playback-volume": ["setValue"],
+  "playback-speed": ["setValue"],
 };

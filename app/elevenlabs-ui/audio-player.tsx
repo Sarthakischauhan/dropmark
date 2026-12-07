@@ -1,4 +1,3 @@
-// Adapted from ElevenLabs UI, commit 1909af6. See LICENSE.md.
 "use client"
 
 import {
